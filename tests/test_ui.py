@@ -1213,6 +1213,13 @@ def test_open_action_shows_file_picker_after_discard(qtbot, monkeypatch) -> None
     window.open_action.trigger()
 
     assert len(picker_calls) == 1
+    filters = picker_calls[0][0][3].split(";;")
+    assert filters == [
+        "Time trials (*.edttc.json *.export.txt)",
+        "Time trial projects (*.edttc.json)",
+        "EDCoPilot exports (*.export.txt *.txt)",
+        "All files (*)",
+    ]
     window.dirty = False
 
 

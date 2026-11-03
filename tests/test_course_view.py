@@ -646,6 +646,7 @@ def test_main_window_course_view_popout_redock_and_selection_are_not_dirty(
     assert window._course_detached
     assert window.course_window is not None
     assert window.course_window.isVisible()
+    assert window.course_window.isMaximized()
     assert window.course_view.parentWidget() is window.course_window
     assert not window.dirty
 
@@ -655,6 +656,7 @@ def test_main_window_course_view_popout_redock_and_selection_are_not_dirty(
     assert not window.course_window.isVisible()
     assert window.course_view.parentWidget() is window.course_page
     assert not window.dirty
+    assert not window.course_window._fit_timer.isActive()
 
     window.course_view.set_live_snapshot(live_snapshot())
     qtbot.mouseClick(window.course_view.follow_button, Qt.MouseButton.LeftButton)
@@ -667,6 +669,62 @@ def test_main_window_course_view_popout_redock_and_selection_are_not_dirty(
     qtbot.wait(10)
     assert not window._course_detached
     assert not window.course_window.isVisible()
+
+
+def test_popout_fits_final_maximized_canvas_on_each_open(qtbot, tmp_path) -> None:
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    window = MainWindow(settings=settings)
+    window.poll_timer.stop()
+    window.update_timer.stop()
+    qtbot.addWidget(window)
+    window._set_project(visual_project(), None, dirty=False)
+    window.right_tabs.setCurrentWidget(window.course_page)
+    window.show()
+    canvas = window.course_view.canvas
+    qtbot.wait(20)
+
+    for _ in range(2):
+        canvas.yaw_degrees = 31
+        canvas.tilt_degrees = 42
+        window.course_view.center_height_lock.setChecked(False)
+        window.course_view.set_live_snapshot(live_snapshot())
+        canvas.set_follow_live(True)
+        canvas.scale = 0.001
+        canvas.pan = QPointF(120, 80)
+        orientation = canvas.camera_orientation
+
+        window._pop_out_course_view()
+        qtbot.waitUntil(lambda: canvas.scale > 0.001)
+
+        assert window.course_window is not None
+        assert window.course_window.isMaximized()
+        available = window.course_window.screen().availableGeometry()
+        assert window.course_window.width() >= available.width() - 20
+        assert window.course_window.height() >= available.height() - 20
+        assert not canvas.follow_live
+        assert not window.course_view.follow_button.isChecked()
+        assert canvas.camera_orientation == orientation
+        assert canvas.scale > 0.001
+        assert canvas._centered_section_id is None
+        points = [canvas.world_to_screen(point) for point in canvas._extent_points()]
+        assert min(point.x() for point in points) >= 34
+        assert max(point.x() for point in points) <= canvas.width() - 34
+        assert min(point.y() for point in points) >= 34
+        assert max(point.y() for point in points) <= canvas.height() - 34
+        assert max(
+            max(point.x() for point in points) - min(point.x() for point in points),
+            max(point.y() for point in points) - min(point.y() for point in points),
+        ) > 0.5 * min(canvas.width(), canvas.height())
+        scale = canvas.scale
+        pan = QPointF(canvas.pan)
+        canvas.fit_view()
+        assert canvas.scale == pytest.approx(scale)
+        assert canvas.pan == pan
+        assert not window.dirty
+
+        window.course_window.showNormal()
+        window._dock_course_view()
+        qtbot.wait(20)
 
 
 def test_project_refresh_updates_geometry_without_resetting_camera(qtbot) -> None:
