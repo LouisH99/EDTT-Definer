@@ -684,6 +684,7 @@ class EventInfoForm(QWidget):
         self.short_desc.setMaximumHeight(80)
         self.max_ship_size = _editable_combo(["N/A", "S", "M", "L"])
         self.game_type = _editable_combo(["BOTH", "ODYSSEY", "HORIZONS"])
+        self.game_type.setCurrentText("ODYSSEY")
         self.race_type = _editable_combo(["SHIP", "SRV", "FIGHTER", "ONFOOT"])
         self.convert_race_button = QPushButton("Convert whole race…")
         self.convert_race_button.setSizePolicy(

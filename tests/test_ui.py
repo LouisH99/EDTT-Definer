@@ -73,6 +73,8 @@ def test_new_course_uses_authoring_defaults(qtbot) -> None:
 
     assert window.project.document.event_info.get("MaxShipSize") == "N/A"
     assert window.event_form.max_ship_size.currentText() == "N/A"
+    assert window.project.document.event_info.get("GameType") == "ODYSSEY"
+    assert window.event_form.game_type.currentText() == "ODYSSEY"
     assert len(window.project.document.waypoints) == 1
 
     waypoint = window.project.document.waypoints[0].section
