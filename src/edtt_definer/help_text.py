@@ -227,7 +227,10 @@ HELP_TEXT = {
     "course_fit": (
         "Turn off ship following and fit all visible checkpoints and the live marker into the current camera angle."
     ),
-    "course_popout": "Move the course view from the editor tab into a separate resizable window.",
+    "course_popout": (
+        "Move the course view into a separate maximized, resizable window and apply Fit "
+        "at the current camera angle, turning off ship following."
+    ),
     "course_dock": "Return the separate course view to its tab in the main editor.",
     "course_status": (
         "Shows the selected body, radius source, true 1:1 altitude scale, and any stages skipped because "

@@ -310,7 +310,7 @@ class EventDocument:
                     [
                         ("EventState", "AUTHOR"),
                         ("MaxShipSize", "N/A"),
-                        ("GameType", "BOTH"),
+                        ("GameType", "ODYSSEY"),
                         ("RaceType", "SHIP"),
                     ],
                 ),

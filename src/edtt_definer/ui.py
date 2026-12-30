@@ -558,13 +558,32 @@ class AboutDialog(QDialog):
 
 class DetachedCourseWindow(QDialog):
     dock_requested = Signal()
+    fit_requested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("EDTT Definer — Course view")
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, True)
         self.resize(1000, 700)
         self.content_layout = QVBoxLayout(self)
         self.content_layout.setContentsMargins(0, 0, 0, 0)
+        self._fit_timer = QTimer(self)
+        self._fit_timer.setSingleShot(True)
+        # Window managers can deliver the maximized resize after the window is shown.
+        self._fit_timer.setInterval(100)
+        self._fit_timer.timeout.connect(self.fit_requested)
+
+    def fit_after_resize(self) -> None:
+        self._fit_timer.start()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        if self._fit_timer.isActive():
+            self._fit_timer.start()
+
+    def hideEvent(self, event) -> None:  # noqa: N802
+        self._fit_timer.stop()
+        super().hideEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.dock_requested.emit()
@@ -665,6 +684,7 @@ class EventInfoForm(QWidget):
         self.short_desc.setMaximumHeight(80)
         self.max_ship_size = _editable_combo(["N/A", "S", "M", "L"])
         self.game_type = _editable_combo(["BOTH", "ODYSSEY", "HORIZONS"])
+        self.game_type.setCurrentText("ODYSSEY")
         self.race_type = _editable_combo(["SHIP", "SRV", "FIGHTER", "ONFOOT"])
         self.convert_race_button = QPushButton("Convert whole race…")
         self.convert_race_button.setSizePolicy(
@@ -2320,14 +2340,17 @@ class MainWindow(QMainWindow):
         if getattr(self, "course_window", None) is None:
             self.course_window = DetachedCourseWindow(self)
             self.course_window.dock_requested.connect(self._dock_course_view)
+            self.course_window.fit_requested.connect(self.course_view.fit_button.click)
         self.course_page_layout.removeWidget(self.course_view)
         self.course_window.content_layout.addWidget(self.course_view)
         self.course_placeholder.setVisible(True)
         self.course_view.set_detached(True)
-        self.course_window.show()
+        self.course_view.canvas.set_follow_live(False)
+        self.course_window.showMaximized()
         self.course_window.raise_()
         self.course_window.activateWindow()
         self._course_detached = True
+        self.course_window.fit_after_resize()
 
     def _dock_course_view(self) -> None:
         window = getattr(self, "course_window", None)
@@ -2619,6 +2642,7 @@ class MainWindow(QMainWindow):
         if path is None:
             path, _ = QFileDialog.getOpenFileName(
                 self, "Open time trial", "",
+                "Time trials (*.edttc.json *.export.txt);;"
                 "Time trial projects (*.edttc.json);;EDCoPilot exports (*.export.txt *.txt);;All files (*)",
             )
         if not path:

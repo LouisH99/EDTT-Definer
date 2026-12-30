@@ -73,6 +73,8 @@ def test_new_course_uses_authoring_defaults(qtbot) -> None:
 
     assert window.project.document.event_info.get("MaxShipSize") == "N/A"
     assert window.event_form.max_ship_size.currentText() == "N/A"
+    assert window.project.document.event_info.get("GameType") == "ODYSSEY"
+    assert window.event_form.game_type.currentText() == "ODYSSEY"
     assert len(window.project.document.waypoints) == 1
 
     waypoint = window.project.document.waypoints[0].section
@@ -1213,6 +1215,13 @@ def test_open_action_shows_file_picker_after_discard(qtbot, monkeypatch) -> None
     window.open_action.trigger()
 
     assert len(picker_calls) == 1
+    filters = picker_calls[0][0][3].split(";;")
+    assert filters == [
+        "Time trials (*.edttc.json *.export.txt)",
+        "Time trial projects (*.edttc.json)",
+        "EDCoPilot exports (*.export.txt *.txt)",
+        "All files (*)",
+    ]
     window.dirty = False
 
 
